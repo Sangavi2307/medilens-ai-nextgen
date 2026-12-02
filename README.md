@@ -1,11 +1,35 @@
-<div align="center">
+MediLens AI 🩺
 
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
+Understand Your Health. Empower Your Future.
 
-  <h1>Built with AI Studio</h2>
+MediLens AI is an AI-powered healthcare application that helps users understand medical reports through OCR-based text extraction, AI explanations, medical test analysis, and health tracking.
 
-  <p>The fastest path from prompt to production with Gemini.</p>
+✨ Features
 
-  <a href="https://aistudio.google.com/apps">Start building</a>
+- User Registration and Login
+- Personal Health Profile
+- Age-Based Health Screening
+- Medical Report Upload (PDF & Images)
+- Text Extraction and OCR
+- AI-Powered Medical Report Explanation
+- Medical Test Analysis
+- Health Risk Monitoring and Alerts
+- Multi-Report Health Tracking
+- Smart Next-Test Recommendations
 
-</div>
+🎨 UI Design
+
+- Navy Blue and Light Green Theme
+- Professional Healthcare Dashboard
+- Responsive Interface
+- 3D Medical Illustrations and Animations
+
+🛠️ Technologies
+
+HTML, CSS, JavaScript, AI, OCR and GitHub Pages.
+
+⚕️ Disclaimer
+
+For educational purposes only. MediLens AI does not replace professional medical advice or diagnosis.
+
+MediLens AI – Making Healthcare Information Easier to Understand.

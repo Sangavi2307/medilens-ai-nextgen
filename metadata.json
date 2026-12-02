@@ -1,0 +1,6 @@
+{
+  "name": "MediLens AI",
+  "description": "Understand Your Health. Empower Your Future. AI-powered medical laboratory report extraction, analysis, bilingual English and Tamil explanations, health monitoring, and multi-report tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
