@@ -559,7 +559,8 @@ app.post('/api/reports/analyze', requireAuth, (req: AuthRequest, res) => {
       console.error('Report analysis error:', err);
       const message =
         err instanceof Error ? err.message : 'Unable to process the uploaded medical report.';
-      res.status(500).json({ error: message });
+      const statusCode = message.includes('GEMINI_API_KEY') ? 503 : 500;
+      res.status(statusCode).json({ error: message });
     }
   });
 });
@@ -705,7 +706,8 @@ app.post('/api/recommendations/generate', requireAuth, async (req: AuthRequest, 
     console.error('Recommendation generation error:', err);
     const message =
       err instanceof Error ? err.message : 'Failed to generate follow-up recommendations.';
-    res.status(500).json({ error: message });
+    const statusCode = message.includes('GEMINI_API_KEY') ? 503 : 500;
+    res.status(statusCode).json({ error: message });
   }
 });
 

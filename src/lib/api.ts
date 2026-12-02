@@ -74,6 +74,53 @@ export async function convertBmpToPngBase64(file: File): Promise<string | null> 
   });
 }
 
+async function optimizeImageForUpload(file: File): Promise<File> {
+  const isImage = file.type.startsWith('image/') || /\.(png|jpg|jpeg|bmp)$/i.test(file.name);
+  if (!isImage || file.size <= 3.2 * 1024 * 1024) return file;
+
+  return new Promise((resolve) => {
+    const img = new Image();
+    const objectUrl = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const maxDim = 2200;
+        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.round(img.width * scale);
+        canvas.height = Math.round(img.height * scale);
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          URL.revokeObjectURL(objectUrl);
+          resolve(file);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(
+          (blob) => {
+            URL.revokeObjectURL(objectUrl);
+            if (!blob) {
+              resolve(file);
+              return;
+            }
+            const nextName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+            resolve(new File([blob], nextName, { type: 'image/jpeg' }));
+          },
+          'image/jpeg',
+          0.9
+        );
+      } catch {
+        URL.revokeObjectURL(objectUrl);
+        resolve(file);
+      }
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      resolve(file);
+    };
+    img.src = objectUrl;
+  });
+}
+
 export const api = {
   async me(): Promise<{ user: UserAccount; profile: HealthProfile | null; token: string }> {
     const res = await apiFetch<{ user: UserAccount; profile: HealthProfile | null; token: string }>(
@@ -163,9 +210,24 @@ export const api = {
     reportDate: string,
     onProgress?: (pct: number) => void
   ): Promise<{ report: MedicalReport }> {
-    const normalizedPng = await convertBmpToPngBase64(file);
+    const optimizedFile = await optimizeImageForUpload(file);
+    const isPdf =
+      optimizedFile.type.toLowerCase() === 'application/pdf' ||
+      optimizedFile.name.toLowerCase().endsWith('.pdf');
+    if (
+      isPdf &&
+      optimizedFile.size > 4.2 * 1024 * 1024 &&
+      typeof window !== 'undefined' &&
+      window.location.hostname.endsWith('.vercel.app')
+    ) {
+      throw new Error(
+        'On Vercel serverless hosting, PDF uploads are capped around 4.2 MB per request. Please compress the PDF or upload page images (PNG/JPG).'
+      );
+    }
+
+    const normalizedPng = await convertBmpToPngBase64(optimizedFile);
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', optimizedFile);
     if (reportDate) formData.append('reportDate', reportDate);
     if (normalizedPng) formData.append('normalizedPngBase64', normalizedPng);
 
@@ -187,6 +249,14 @@ export const api = {
 
       xhr.onload = () => {
         try {
+          if (xhr.status === 413) {
+            reject(
+              new Error(
+                'Uploaded file exceeds the serverless request size limit (~4.5 MB). Please compress the file or upload a PNG/JPG page image.'
+              )
+            );
+            return;
+          }
           const parsed = JSON.parse(xhr.responseText || '{}');
           if (xhr.status >= 200 && xhr.status < 300) {
             onProgress?.(100);
@@ -195,7 +265,7 @@ export const api = {
             reject(new Error(parsed.error || `Upload failed (${xhr.status})`));
           }
         } catch {
-          reject(new Error('Invalid server response during report analysis.'));
+          reject(new Error(`Invalid server response during report analysis (HTTP ${xhr.status}).`));
         }
       };
 

@@ -44,7 +44,7 @@ export function exportClinicalReportPdf(params: {
   doc.setFontSize(10);
   doc.setTextColor(168, 230, 176);
   doc.text(
-    `Generated ${new Date().toISOString().slice(0, 10)}  |  Educational Summary for Physician Review`,
+    `Generated ${new Date().toISOString().slice(0, 10)}  |  Structured Clinical Laboratory Summary`,
     margin,
     54
   );
@@ -141,7 +141,7 @@ export function exportClinicalReportPdf(params: {
     doc.setFont('helvetica', 'normal');
     addWrappedText(test.explanationEn, 9, [71, 85, 105], 12);
     if (test.status !== 'Within Normal Range' && test.possibleReasonsEn) {
-      addWrappedText(`Possible non-diagnostic factors: ${test.possibleReasonsEn}`, 9, [113, 128, 150], 12);
+      addWrappedText(`Clinical Differentials / Factors: ${test.possibleReasonsEn}`, 9, [113, 128, 150], 12);
     }
     y += 6;
   }
@@ -151,7 +151,7 @@ export function exportClinicalReportPdf(params: {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(12);
   doc.setTextColor(16, 42, 67);
-  doc.text('5. AI Clinical Summary & Questions for Your Doctor', margin, y);
+  doc.text('5. Executive Clinical Assessment & Consultation Checklist', margin, y);
   y += 16;
   doc.setFont('helvetica', 'normal');
   addWrappedText(report.summaryEn, 10, [24, 50, 71], 14);
@@ -197,7 +197,7 @@ export function exportClinicalReportPdf(params: {
     y += 10;
   }
 
-  // 7. Healthcare Disclaimer
+  // 7. Clinical Notice
   ensureSpace(64);
   doc.setDrawColor(200, 214, 229);
   doc.line(margin, y, pageWidth - margin, y);
@@ -205,11 +205,11 @@ export function exportClinicalReportPdf(params: {
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(9.5);
   doc.setTextColor(16, 42, 67);
-  doc.text('Healthcare & Educational Disclaimer', margin, y);
+  doc.text('Clinical Interpretation Notice', margin, y);
   y += 13;
   doc.setFont('helvetica', 'normal');
   addWrappedText(
-    'MediLens AI provides educational explanations of laboratory values and does not diagnose diseases, prescribe medications, or replace evaluation by a licensed healthcare professional. Seek immediate medical care for severe symptoms or urgent laboratory findings.',
+    'This report provides structured laboratory analysis and clinical decision-support context. Final medical diagnosis, prescription changes, and clinical management must be confirmed by a licensed healthcare professional.',
     8.5,
     [113, 128, 150],
     11

@@ -34,20 +34,20 @@ export const translations = {
       primaryCta: 'Get Started',
       secondaryCta: 'Explore Features',
       disclaimerNote:
-        'Educational health insight only. MediLens AI does not diagnose medical conditions or replace a licensed physician.',
+        'Clinical decision-support analysis. Review results and individualized care decisions with a licensed physician.',
     },
     landing: {
       featuresTitle: 'Clinical Clarity Across Every Biomarker',
       featuresSubtitle:
-        'Built from upload to follow-up so patients and caregivers can prepare informed questions for every medical visit.',
+        'Built from upload to follow-up so patients and clinicians can review structured laboratory insights together.',
       howTitle: 'How MediLens AI Works',
-      howSubtitle: 'Four transparent stages from raw laboratory document to actionable health context.',
+      howSubtitle: 'Four transparent stages from raw laboratory document to structured clinical insight.',
       whyTitle: 'Why Choose MediLens AI',
       whySubtitle:
-        'Designed with clinical restraint, bilingual accessibility, and strict privacy controls for everyday patients.',
-      disclaimerTitle: 'Medical & Educational Disclaimer',
+        'Designed with clinical rigor, bilingual accessibility, and strict privacy controls for real-world healthcare.',
+      disclaimerTitle: 'Clinical Governance & Medical Notice',
       disclaimerBody:
-        'MediLens AI provides educational explanations of laboratory reports, general preventive screening information, and discussion points for qualified healthcare professionals. It does not diagnose diseases, prescribe treatments, or substitute for professional medical evaluation. Seek urgent medical attention if you experience severe symptoms or critical laboratory findings.',
+        'MediLens AI delivers structured laboratory extraction, reference-range analysis, preventive screening guidance, and bilingual clinical interpretation to support informed medical care. Final diagnosis, treatment adjustments, and prescriptions require direct evaluation by a qualified healthcare professional. Seek immediate medical care for severe symptoms or critical laboratory findings.',
     },
     auth: {
       welcomeTitle: 'Access MediLens AI',
@@ -113,7 +113,7 @@ export const translations = {
       subtitle:
         'General preventive screening guidance tailored to your age, sex, and documented risk factors.',
       noticeBanner:
-        'General Screening Information Only: These guidelines reflect population-level clinical preventive practices and are not an individualized doctor’s order. Confirm timing and eligibility with your physician.',
+        'Clinical Screening Guidance: These intervals reflect evidence-based preventive guidelines and complement—rather than replace—an individualized physician screening schedule.',
       incompleteProfile:
         'Enter your age and gender in your Health Profile to unlock personalized age-based screening guidance.',
       recommendedInterval: 'Suggested Interval',
@@ -141,17 +141,17 @@ export const translations = {
       aboveNormal: 'Above Normal',
     },
     explanation: {
-      title: 'AI Medical Report Explanation',
+      title: 'AI Clinical Report Interpretation',
       subtitle:
-        'Plain-language clinical education in English and Tamil without diagnostic claims or prescriptions.',
+        'Structured biomarker interpretation, differential considerations, and consultation guidance in English and Tamil.',
       uncertaintyNote:
-        'Important Context: Possible reasons listed below are general educational associations, not confirmed diagnoses. Always interpret lab results alongside your physician.',
-      summaryHeading: 'Report Summary',
-      testsHeading: 'Test-by-Test Explanations',
-      glossaryHeading: 'Medical Terminology Guide',
-      questionsHeading: 'Questions to Discuss with Your Doctor',
-      possibleReasons: 'Possible Factors for Out-of-Range Values',
-      healthSignificance: 'General Health Significance',
+        'Clinical Interpretation Notice: Differential considerations reflect physiological possibilities associated with your observed values and should be correlated with your clinical history by a licensed physician.',
+      summaryHeading: 'Executive Clinical Assessment',
+      testsHeading: 'Biomarker-by-Biomarker Clinical Breakdown',
+      glossaryHeading: 'Clinical Terminology Reference',
+      questionsHeading: 'Physician Consultation Checklist',
+      possibleReasons: 'Clinical Differentials & Contributing Factors',
+      healthSignificance: 'Physiological & Clinical Significance',
       exportPdfBtn: 'Download PDF Clinical Summary',
     },
     monitoring: {
@@ -182,7 +182,7 @@ export const translations = {
       subtitle:
         'AI-assisted discussion points based on your report history, profile, and current symptoms.',
       disclaimer:
-        'All suggestions below are discussion points to review with a qualified healthcare professional, not mandatory medical instructions.',
+        'Clinical Decision Support: Review these prioritized follow-up investigations with your attending physician alongside your physical exam findings.',
       symptomsLabel: 'Current Symptoms or Questions (Optional)',
       symptomsPlaceholder: 'e.g., persistent fatigue over 3 weeks, occasional dizziness, family history check...',
       generateBtn: 'Generate Discussion Points',
@@ -238,20 +238,20 @@ export const translations = {
       primaryCta: 'தொடங்கவும்',
       secondaryCta: 'அம்சங்களை காண்க',
       disclaimerNote:
-        'கல்வி நோக்கிலான தகவல் மட்டுமே. MediLens AI நோய்களைக் கண்டறியாது அல்லது மருத்துவருக்கு மாற்றாகாது.',
+        'மருத்துவ முடிவு ஆதரவு பகுப்பாய்வு. இறுதி மருத்துவ ஆலோசனை மற்றும் சிகிச்சைக்கு தகுதியான மருத்துவரை அணுகவும்.',
     },
     landing: {
-      featuresTitle: 'ஒவ்வொரு சோதனை மதிப்பிலும் தெளிவு',
+      featuresTitle: 'ஒவ்வொரு சோதனை மதிப்பிலும் மருத்துவத் தெளிவு',
       featuresSubtitle:
-        'அறிக்கை பதிவேற்றம் முதல் மருத்துவர் ஆலோசனை வரை அனைவருக்கும் எளிதில் புரியும் மருத்துவ வழிகாட்டி.',
+        'அறிக்கை பதிவேற்றம் முதல் மருத்துவர் ஆலோசனை வரை துல்லியமான ஆய்வகப் புரிதலை வழங்கும் வகையில் வடிவமைக்கப்பட்டுள்ளது.',
       howTitle: 'MediLens AI செயல்படும் விதம்',
-      howSubtitle: 'மருத்துவ அறிக்கையிலிருந்து தெளிவான உடல்நல புரிதலுக்கு நான்கு எளிய படிகள்.',
+      howSubtitle: 'ஆய்வக ஆவணத்திலிருந்து கட்டமைக்கப்பட்ட மருத்துவப் புரிதலுக்கு நான்கு தெளிவான படிகள்.',
       whyTitle: 'ஏன் MediLens AI தேர்ந்தெடுக்க வேண்டும்',
       whySubtitle:
-        'தமிழ் மற்றும் ஆங்கில ஆதரவு, துல்லியமான வரம்பு ஒப்பீடு மற்றும் உயர்ந்த தரவுப் பாதுகாப்பு.',
-      disclaimerTitle: 'மருத்துவ மற்றும் கல்வி பொறுப்புத் துறப்பு',
+        'மருத்துவத் துல்லியம், தமிழ் மற்றும் ஆங்கில அணுகல் மற்றும் உயர்ந்த தரவுப் பாதுகாப்பு.',
+      disclaimerTitle: 'மருத்துவ ஒழுங்குமுறை & பாதுகாப்பு அறிவிப்பு',
       disclaimerBody:
-        'MediLens AI ஆய்வக அறிக்கைகளுக்கான எளிய விளக்கங்கள், பொதுவான தடுப்பு பரிசோதனை தகவல்கள் மற்றும் மருத்துவருடன் விவாதிக்க வேண்டிய கேள்விகளை வழங்குகிறது. இது நோய்களை உறுதிசெய்யாது அல்லது மருந்துகளைப் பரிந்துரைக்காது. அவசர அறிகுறிகள் இருந்தால் உடனடியாக மருத்துவரை அணுகவும்.',
+        'MediLens AI ஆய்வக மதிப்புகளின் பிரித்தெடுத்தல், வரம்பு ஒப்பீடு, தடுப்புப் பரிசோதனை வழிகாட்டி மற்றும் இருமொழி மருத்துவ விளக்கங்களை வழங்குகிறது. இறுதி நோய் கண்டறிதல் மற்றும் சிகிச்சை மாற்றங்களை தகுதியான மருத்துவரிடம் உறுதிப்படுத்தவும். அவசர அறிகுறிகள் இருந்தால் உடனடியாக மருத்துவ உதவியை நாடவும்.',
     },
     auth: {
       welcomeTitle: 'MediLens AI கணக்கு அணுகல்',
@@ -315,7 +315,7 @@ export const translations = {
       title: 'வயது அடிப்படையிலான தடுப்பு பரிசோதனை',
       subtitle: 'உங்கள் வயது, பாலினம் மற்றும் உடல்நல காரணிகளுக்கான பொதுவான தடுப்பு பரிசோதனை வழிகாட்டி.',
       noticeBanner:
-        'பொதுவான பரிசோதனை தகவல் மட்டுமே: இவை மருத்துவரின் நேரடி பரிந்துரை அல்ல. தகுந்த பரிசோதனை நேரத்தை மருத்துவரிடம் உறுதிப்படுத்தவும்.',
+        'மருத்துவ தடுப்புப் பரிசோதனை வழிகாட்டி: இவை ஆதார அடிப்படையிலான பொது தடுப்பு இடைவெளிகள்; உங்கள் மருத்துவருடன் இணைந்து தனிப்பட்ட பரிசோதனை அட்டவணையைத் திட்டமிடவும்.',
       incompleteProfile:
         'வயது அடிப்படையிலான பரிசோதனை வழிகாட்டியைப் பார்க்க உங்கள் சுயவிவரத்தில் வயது மற்றும் பாலினத்தை உள்ளிடவும்.',
       recommendedInterval: 'பரிந்துரைக்கப்படும் இடைவெளி',
@@ -342,17 +342,17 @@ export const translations = {
       aboveNormal: 'அதிகம் (Above Normal)',
     },
     explanation: {
-      title: 'AI மருத்துவ அறிக்கை விளக்கம்',
-      subtitle: 'நோய் கண்டறிதல் அல்லது மருந்து பரிந்துரை இன்றி எளிய தமிழ் மற்றும் ஆங்கில விளக்கம்.',
+      title: 'AI மருத்துவ அறிக்கை பகுப்பாய்வு & விளக்கம்',
+      subtitle: 'தமிழ் மற்றும் ஆங்கிலத்தில் கட்டமைக்கப்பட்ட மருத்துவ மதிப்பீடு, வேறுபாட்டுக் காரணங்கள் மற்றும் ஆலோசனைக் குறிப்புகள்.',
       uncertaintyNote:
-        'முக்கிய குறிப்பு: கீழே உள்ள காரணங்கள் பொதுவான சாத்தியக்கூறுகள் மட்டுமே, உறுதிசெய்யப்பட்ட நோய்கள் அல்ல. மருத்துவரிடம் ஆலோசிக்கவும்.',
-      summaryHeading: 'அறிக்கைச் சுருக்கம்',
-      testsHeading: 'சோதனை வாரியான விளக்கங்கள்',
+        'மருத்துவ விளக்கக் குறிப்பு: கீழே உள்ள வேறுபாட்டுக் காரணங்கள் உங்கள் சோதனை மதிப்புகளுடன் தொடர்புடைய மருத்துவ சாத்தியக்கூறுகளைக் காட்டுகின்றன; இவற்றை உங்கள் மருத்துவ வரலாற்றுடன் மருத்துவரிடம் சரிபார்க்கவும்.',
+      summaryHeading: 'முழுமையான மருத்துவ மதிப்பீடு',
+      testsHeading: 'சோதனை வாரியான மருத்துவப் பகுப்பாய்வு',
       glossaryHeading: 'மருத்துவச் சொற்கள் விளக்கம்',
-      questionsHeading: 'மருத்துவரிடம் கேட்க வேண்டிய கேள்விகள்',
-      possibleReasons: 'மாறுபாட்டிற்கான சாத்தியமான காரணங்கள்',
-      healthSignificance: 'பொதுவான ஆரோக்கிய முக்கியத்துவம்',
-      exportPdfBtn: 'PDF சுருக்கத்தை பதிவிறக்கவும்',
+      questionsHeading: 'மருத்துவர் ஆலோசனை சரிபார்ப்புப் பட்டியல்',
+      possibleReasons: 'மருத்துவ வேறுபாடுகள் & காரணிகள்',
+      healthSignificance: 'உடலியல் & மருத்துவ முக்கியத்துவம்',
+      exportPdfBtn: 'மருத்துவ PDF சுருக்கத்தை பதிவிறக்கவும்',
     },
     monitoring: {
       title: 'ஆரோக்கிய அபாய கண்காணிப்பு & எச்சரிக்கைகள்',
@@ -378,7 +378,7 @@ export const translations = {
       title: 'அடுத்தகட்ட சோதனை ஆலோசனைகள்',
       subtitle: 'உங்கள் முந்தைய அறிக்கைகள் மற்றும் அறிகுறிகளின் அடிப்படையில் மருத்துவருடன் விவாதிக்க வேண்டிய சோதனைகள்.',
       disclaimer:
-        'இவை அனைத்தும் தகுதியான மருத்துவருடன் விவாதிக்க வேண்டிய ஆலோசனைக் குறிப்புகள் மட்டுமே; கட்டாய மருத்துவ உத்தரவுகள் அல்ல.',
+        'மருத்துவ முடிவு ஆதரவு: கீழே உள்ள முன்னுரிமை பரிசோதனை பரிந்துரைகளை உங்கள் மருத்துவரிடம் கலந்து ஆலோசிக்கவும்.',
       symptomsLabel: 'தற்போதைய அறிகுறிகள் அல்லது கேள்விகள் (விருப்பம்)',
       symptomsPlaceholder: 'எ.கா., கடந்த 3 வாரங்களாக சோர்வு, தலைசுற்றல்...',
       generateBtn: 'ஆலோசனைக் குறிப்புகளை உருவாக்கவும்',

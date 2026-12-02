@@ -429,6 +429,46 @@ export function ReportAnalysisView({
             )}
           </div>
 
+          {/* Inline Executive Clinical Assessment */}
+          <div className="rounded-2xl border border-[#DCE7F2] bg-[#102A43] p-6 text-white">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <p className="text-xs font-semibold tracking-wide text-[#A8E6B0]">
+                  {t.explanation.summaryHeading}
+                </p>
+                <h2 className="mt-1 font-display text-lg font-bold text-white">
+                  {selectedReport.title}
+                </h2>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-mono-tabular rounded-md bg-[#163B59] px-3 py-1.5 text-xs font-semibold text-[#DDF5E2]">
+                  {selectedReport.tests.length}{' '}
+                  {lang === 'en' ? 'Parameters' : 'பரிசோதனைகள்'}
+                </span>
+                {selectedReport.alerts.length > 0 && (
+                  <span className="font-mono-tabular rounded-md bg-amber-400/20 px-3 py-1.5 text-xs font-semibold text-amber-200">
+                    {selectedReport.alerts.length}{' '}
+                    {lang === 'en' ? 'Priority Alerts' : 'முக்கிய எச்சரிக்கைகள்'}
+                  </span>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onOpenExplanation(selectedReport.id)}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-[#A8E6B0] px-4 py-2 text-xs font-bold text-[#102A43] hover:bg-[#95dc9e] transition-colors cursor-pointer"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>
+                    {lang === 'en' ? 'Full Clinical Breakdown' : 'முழு மருத்துவ விளக்கம்'}
+                  </span>
+                </button>
+              </div>
+            </div>
+            <p className="mt-4 text-sm leading-relaxed text-[#E6EFF7]">
+              {(lang === 'en' ? selectedReport.summaryEn : selectedReport.summaryTa) ||
+                selectedReport.readabilityMessage}
+            </p>
+          </div>
+
           {/* Module 6: Medical Test Analysis Table */}
           <div className="rounded-2xl border border-[#DCE7F2] bg-white p-6">
             <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

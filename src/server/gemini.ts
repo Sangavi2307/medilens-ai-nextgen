@@ -2,9 +2,11 @@ import { GoogleGenAI, Type } from '@google/genai';
 import type { HealthProfile } from '../shared/types.ts';
 
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) {
-    throw new Error('GEMINI_API_KEY is not configured in server environment secrets.');
+  const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
+    throw new Error(
+      'GEMINI_API_KEY is not configured in server environment secrets. Add GEMINI_API_KEY in AI Studio Settings > Secrets, or in Vercel Project Settings > Environment Variables and redeploy.'
+    );
   }
   return new GoogleGenAI({
     apiKey,
@@ -14,6 +16,36 @@ function getGeminiClient(): GoogleGenAI {
       },
     },
   });
+}
+
+async function generateWithModelFallback(
+  ai: GoogleGenAI,
+  params: Parameters<GoogleGenAI['models']['generateContent']>[0]
+) {
+  try {
+    return await ai.models.generateContent(params);
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    const isModelNotFound =
+      msg.includes('404') || msg.includes('NOT_FOUND') || msg.toLowerCase().includes('is not found');
+    if (isModelNotFound && params.model === 'gemini-4-hydrogen') {
+      return await ai.models.generateContent({
+        ...params,
+        model: 'gemini-2.5-flash',
+      });
+    }
+    throw err;
+  }
+}
+
+function parseCleanJson<T>(raw: string | undefined, fallback: string): T {
+  const cleaned = (raw ?? fallback)
+    .trim()
+    .replace(/^```json\s*/i, '')
+    .replace(/^```\s*/i, '')
+    .replace(/```$/i, '')
+    .trim();
+  return JSON.parse(cleaned) as T;
 }
 
 export interface AnalyzedTestOutput {
@@ -72,21 +104,23 @@ export async function analyzeMedicalReport(params: {
   const base64Data = params.fileBuffer.toString('base64');
 
   const profileContext = params.profile
-    ? `Patient Context: Age=${params.profile.age ?? 'unknown'}, Gender=${params.profile.gender || 'unspecified'}, Conditions=${params.profile.conditions || 'none listed'}, Medications=${params.profile.medications || 'none listed'}, Medical History=${params.profile.medicalHistory || 'none listed'}.`
-    : 'Patient Context: Not provided.';
+    ? `Patient Clinical Profile: Age=${params.profile.age ?? 'unspecified'}, Gender=${params.profile.gender || 'unspecified'}, Known Conditions=${params.profile.conditions || 'none documented'}, Active Medications=${params.profile.medications || 'none documented'}, Medical/Family History=${params.profile.medicalHistory || 'none documented'}, Allergies=${params.profile.allergies || 'none documented'}.`
+    : 'Patient Clinical Profile: Not provided.';
 
-  const systemInstruction = `You are a careful clinical laboratory report parser and patient-education explainer for MediLens AI.
-Follow these strict medical safety and accuracy rules:
-1. Extract text accurately from the uploaded PDF or medical report image. Preserve the original report wording in rawText.
-2. If the document is blank, severely blurred, corrupted, or not a medical/laboratory report, set isReadable=false, ocrQuality='unreadable', explain clearly in readabilityMessage, do NOT invent test results, and do NOT give false reassurance.
-3. For every valid medical test found, extract testName (as printed), a standardized canonicalName (e.g. "Hemoglobin", "Fasting Blood Glucose", "HbA1c", "LDL Cholesterol", "HDL Cholesterol", "Triglycerides", "TSH", "Creatinine", "ALT (SGPT)", "AST (SGOT)", "Vitamin D", "Platelet Count", "WBC Count"), category (e.g. "Complete Blood Count", "Lipid Profile", "Glycemic Control", "Thyroid Panel", "Liver Function", "Kidney Function", "Vitamins & Minerals"), observedValue (numeric value or null), observedValueText, unit, refLow, refHigh, and refRangeText.
-4. Use reference ranges printed on the uploaded report whenever available. Only consider age/sex standard ranges when report ranges are missing, and clearly mention that in refRangeText or explanation.
-5. Classify each test accurately into "Below Normal", "Within Normal Range", "Above Normal", or "Indeterminate". Assign severity: "normal", "warning" (mild/moderate outside range), or "critical" (markedly abnormal values requiring prompt physician evaluation, e.g., severe hypoglycemia/hyperglycemia, critical potassium, markedly low hemoglobin, very high troponin/creatinine/bilirubin).
-6. Never diagnose diseases or prescribe medicines. Always communicate uncertainty (e.g., "may be associated with", "possible factors include"). Never present possible causes as confirmed diagnoses.
-7. Provide clear, simple, accurate explanations in BOTH English (En) and natural, respectful Tamil (Ta).
-8. Generate practical questions the patient can discuss with their healthcare professional in both English and Tamil.`;
+  const systemInstruction = `You are a senior clinical laboratory pathologist and medical report interpreter for MediLens AI, a production clinical intelligence platform.
+Deliver authoritative, structured, medically accurate, and patient-accessible clinical interpretations while adhering to clinical safety:
+1. OCR & Document Extraction: Transcribe all legible laboratory text verbatim in rawText, preserving test names, numeric values, flags, units, laboratory headers, and printed reference intervals.
+2. Readability Safeguard: If the file is blank, corrupted, illegible, or not a medical/laboratory document, set isReadable=false, ocrQuality='unreadable', explain why in readabilityMessage, and do NOT fabricate values.
+3. Structured Biomarker Parsing: Extract every reported parameter with exact testName, standardized canonicalName (e.g., "Hemoglobin", "Fasting Blood Glucose", "HbA1c", "LDL Cholesterol", "HDL Cholesterol", "Triglycerides", "TSH", "Creatinine", "ALT (SGPT)", "AST (SGOT)", "Vitamin D", "Platelet Count", "WBC Count"), organ/panel category, numeric observedValue (or null), observedValueText, unit, refLow, refHigh, and refRangeText.
+4. Reference Interval Classification: Prioritize reference ranges printed on the uploaded laboratory report. When a printed range is absent, apply standard adult age/sex clinical intervals and note that explicitly. Classify status strictly as "Below Normal", "Within Normal Range", "Above Normal", or "Indeterminate", and severity as "normal", "warning", or "critical".
+5. Professional Clinical Interpretation (English & Tamil):
+   - summaryEn & summaryTa: Write a cohesive, physician-grade clinical overview synthesizing key findings across organ systems (e.g., glycemic, lipid, hematologic, renal, hepatic, thyroid), highlighting correlations across related markers, and relating observations to the patient's clinical profile.
+   - explanationEn & explanationTa: For each test, explain clearly what the biomarker evaluates physiologically, how far the observed result sits from the reference interval, and its clinical meaning in clear, dignified language.
+   - significanceEn & significanceTa: Explain the clinical and preventive health significance of the result (including normal results) and practical monitoring considerations.
+   - possibleReasonsEn & possibleReasonsTa: For abnormal or borderline results, outline well-established clinical differential considerations, pre-analytical factors (hydration, fasting state, medication effects), and physiological causes without issuing a definitive diagnosis or prescribing drugs.
+6. Risk Prioritization & Consultation Guide: Flag critical or markedly abnormal values in alerts with concrete clinical rationale and timely evaluation guidance. Provide 4–6 targeted, high-value questions for the patient's physician in doctorQuestionsEn and doctorQuestionsTa.`;
 
-  const response = await ai.models.generateContent({
+  const response = await generateWithModelFallback(ai, {
     model: 'gemini-4-hydrogen',
     contents: {
       parts: [
@@ -97,7 +131,7 @@ Follow these strict medical safety and accuracy rules:
           },
         },
         {
-          text: `Analyze this uploaded medical report file ("${params.fileName}"). ${profileContext} Extract all laboratory text, parse every test row, classify against reference ranges, detect risk alerts, and provide simple bilingual English and Tamil explanations.`,
+          text: `Perform complete OCR extraction and professional clinical analysis on the uploaded medical report ("${params.fileName}"). ${profileContext} Return structured JSON with full raw text, parsed biomarkers, clinical alerts, terminology definitions, and comprehensive bilingual (English and Tamil) clinical interpretations.`,
         },
       ],
     },
@@ -218,9 +252,7 @@ Follow these strict medical safety and accuracy rules:
     },
   });
 
-  const text = (response.text ?? '{}').trim();
-  const parsed = JSON.parse(text) as AnalyzedReportOutput;
-  return parsed;
+  return parseCleanJson<AnalyzedReportOutput>(response.text, '{}');
 }
 
 export interface SmartRecommendationOutput {
@@ -249,13 +281,13 @@ export async function generateNextTestRecommendations(params: {
 }): Promise<SmartRecommendationOutput[]> {
   const ai = getGeminiClient();
 
-  const systemInstruction = `You are a clinical decision-support educator for MediLens AI.
-Generate thoughtful, personalized follow-up test discussion points based on the user's health profile, previous lab reports, and reported symptoms.
-CRITICAL RULES:
-- Every suggestion MUST be framed explicitly as a discussion point to review with a qualified healthcare professional, NOT as a mandatory instruction, diagnosis, or prescription.
-- Clearly explain why each follow-up test might be considered by a clinician.
+  const systemInstruction = `You are a senior clinical decision-support analyst for MediLens AI.
+Evaluate the patient's longitudinal laboratory history, clinical profile, and reported symptoms to recommend focused follow-up diagnostic evaluations to review with a licensed physician.
+RULES:
+- Provide rigorous clinical rationale linking specific abnormal/borderline lab values, trends, medications, or symptoms to each suggested follow-up test.
+- Frame each recommendation clearly as a clinical discussion point for physician review rather than a binding prescription or confirmed diagnosis.
 - Assign priority levels: "High Priority", "Moderate Priority", or "Routine Discussion".
-- Provide clear English (En) and natural Tamil (Ta) text for both rationale and discussion points.`;
+- Provide clear, professional English (En) and natural Tamil (Ta) text for both rationale and physician discussion points.`;
 
   const prompt = JSON.stringify({
     profile: params.profile,
@@ -263,9 +295,9 @@ CRITICAL RULES:
     currentSymptoms: params.symptoms || 'None reported',
   });
 
-  const response = await ai.models.generateContent({
+  const response = await generateWithModelFallback(ai, {
     model: 'gemini-4-hydrogen',
-    contents: `Based on this patient history, lab trends, and symptoms, suggest 3 to 5 follow-up test discussion points to bring to a qualified doctor:\n${prompt}`,
+    contents: `Based on this patient clinical profile, lab history, and current symptoms, provide 3 to 5 prioritized follow-up diagnostic test recommendations to discuss with a physician:\n${prompt}`,
     config: {
       systemInstruction,
       responseMimeType: 'application/json',
@@ -297,6 +329,5 @@ CRITICAL RULES:
     },
   });
 
-  const text = (response.text ?? '[]').trim();
-  return JSON.parse(text) as SmartRecommendationOutput[];
+  return parseCleanJson<SmartRecommendationOutput[]>(response.text, '[]');
 }

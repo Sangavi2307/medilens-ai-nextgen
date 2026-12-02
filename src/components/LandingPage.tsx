@@ -358,7 +358,7 @@ export function LandingPage({
               </p>
               <p className="mt-1 text-sm text-[#718096]">
                 {lang === 'en'
-                  ? 'Every report includes non-diagnostic explanations and specific questions you can bring directly to your physician.'
+                  ? 'Every report delivers structured clinical interpretations and targeted questions to review directly with your physician.'
                   : 'ஒவ்வொரு அறிக்கையும் மருத்துவரிடம் கேட்க வேண்டிய பயனுள்ள கேள்விகளுடன் வருகிறது.'}
               </p>
             </div>
