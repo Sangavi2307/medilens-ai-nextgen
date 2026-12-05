@@ -1,8 +1,13 @@
-import { GoogleGenAI, Type } from '@google/genai';
+import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
 import type { HealthProfile } from '../shared/types.ts';
 
 function getGeminiClient(): GoogleGenAI {
-  const apiKey = (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || '').trim();
+  const apiKey = (
+    process.env.GEMINI_API_KEY ||
+    process.env.GOOGLE_API_KEY ||
+    process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+    ''
+  ).trim();
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new Error(
       'GEMINI_API_KEY is not configured in server environment secrets. Add GEMINI_API_KEY in AI Studio Settings > Secrets, or in Vercel Project Settings > Environment Variables and redeploy.'
@@ -18,24 +23,94 @@ function getGeminiClient(): GoogleGenAI {
   });
 }
 
+function extractReadableErrorMessage(err: unknown): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  try {
+    const parsed = JSON.parse(raw);
+    const nestedMsg = parsed?.error?.message || parsed?.message;
+    if (typeof nestedMsg === 'string' && nestedMsg.trim()) {
+      return nestedMsg.trim();
+    }
+  } catch {
+    // raw is not pure JSON; continue
+  }
+  return raw;
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 async function generateWithModelFallback(
   ai: GoogleGenAI,
   params: Parameters<GoogleGenAI['models']['generateContent']>[0]
 ) {
-  try {
-    return await ai.models.generateContent(params);
-  } catch (err: unknown) {
-    const msg = err instanceof Error ? err.message : String(err);
-    const isModelNotFound =
-      msg.includes('404') || msg.includes('NOT_FOUND') || msg.toLowerCase().includes('is not found');
-    if (isModelNotFound && params.model === 'gemini-4-hydrogen') {
-      return await ai.models.generateContent({
-        ...params,
-        model: 'gemini-2.5-flash',
-      });
+  const modelsToTry = ['gemini-3.1-flash-lite', 'gemini-4-hydrogen'] as const;
+  let lastError: unknown;
+  const startedAt = Date.now();
+
+  for (const model of modelsToTry) {
+    const isGemini4 = model.startsWith('gemini-4');
+    const baseConfig = params.config ?? {};
+    const requestConfig = isGemini4
+      ? {
+          ...baseConfig,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+        }
+      : {
+          ...baseConfig,
+          thinkingConfig: { thinkingLevel: ThinkingLevel.MINIMAL },
+        };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      // Avoid cascading retries past serverless timeout window
+      if (attempt > 0 && Date.now() - startedAt > 5500) {
+        break;
+      }
+      try {
+        return await ai.models.generateContent({
+          ...params,
+          model,
+          config: requestConfig,
+        });
+      } catch (err: unknown) {
+        lastError = err;
+        const msg = extractReadableErrorMessage(err).toLowerCase();
+        const raw = (err instanceof Error ? err.message : String(err)).toLowerCase();
+        const isNotFound =
+          raw.includes('404') || raw.includes('not_found') || msg.includes('is not found');
+        const isTransient =
+          raw.includes('503') ||
+          raw.includes('unavailable') ||
+          raw.includes('500') ||
+          raw.includes('429') ||
+          raw.includes('timeout') ||
+          raw.includes('timed out') ||
+          msg.includes('high demand') ||
+          msg.includes('try again later') ||
+          msg.includes('overloaded');
+
+        if (isNotFound) {
+          break; // try next model immediately
+        }
+        if (isTransient && attempt === 0 && Date.now() - startedAt < 4500) {
+          await sleep(450);
+          continue;
+        }
+        if (!isTransient) {
+          throw new Error(extractReadableErrorMessage(err));
+        }
+      }
     }
-    throw err;
   }
+
+  const cleanErr = extractReadableErrorMessage(lastError);
+  if (/timeout|timed out|504|aborted/i.test(cleanErr)) {
+    throw new Error('The report analysis timed out. Please try again.');
+  }
+  throw new Error(
+    cleanErr || 'Clinical AI analysis service is temporarily busy. Please try again.'
+  );
 }
 
 function parseCleanJson<T>(raw: string | undefined, fallback: string): T {
@@ -117,11 +192,11 @@ Deliver authoritative, structured, medically accurate, and patient-accessible cl
    - summaryEn & summaryTa: Write a cohesive, physician-grade clinical overview synthesizing key findings across organ systems (e.g., glycemic, lipid, hematologic, renal, hepatic, thyroid), highlighting correlations across related markers, and relating observations to the patient's clinical profile.
    - explanationEn & explanationTa: For each test, explain clearly what the biomarker evaluates physiologically, how far the observed result sits from the reference interval, and its clinical meaning in clear, dignified language.
    - significanceEn & significanceTa: Explain the clinical and preventive health significance of the result (including normal results) and practical monitoring considerations.
-   - possibleReasonsEn & possibleReasonsTa: For abnormal or borderline results, outline well-established clinical differential considerations, pre-analytical factors (hydration, fasting state, medication effects), and physiological causes without issuing a definitive diagnosis or prescribing drugs.
-6. Risk Prioritization & Consultation Guide: Flag critical or markedly abnormal values in alerts with concrete clinical rationale and timely evaluation guidance. Provide 4–6 targeted, high-value questions for the patient's physician in doctorQuestionsEn and doctorQuestionsTa.`;
+   - possibleReasonsEn & possibleReasonsTa: For abnormal or borderline results, outline concise clinical differential considerations, pre-analytical factors (hydration, fasting state, medication effects), and physiological causes without issuing a definitive diagnosis or prescribing drugs. Keep each test field crisp (1–2 clinical sentences) for fast response.
+6. Risk Prioritization & Consultation Guide: Flag critical or markedly abnormal values in alerts with concrete clinical rationale and timely evaluation guidance. Provide 4–5 targeted physician questions in doctorQuestionsEn and doctorQuestionsTa.`;
 
   const response = await generateWithModelFallback(ai, {
-    model: 'gemini-4-hydrogen',
+    model: 'gemini-3.1-flash-lite',
     contents: {
       parts: [
         {
@@ -296,7 +371,7 @@ RULES:
   });
 
   const response = await generateWithModelFallback(ai, {
-    model: 'gemini-4-hydrogen',
+    model: 'gemini-3.1-flash-lite',
     contents: `Based on this patient clinical profile, lab history, and current symptoms, provide 3 to 5 prioritized follow-up diagnostic test recommendations to discuss with a physician:\n${prompt}`,
     config: {
       systemInstruction,
