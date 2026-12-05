@@ -5,10 +5,34 @@ import type {
   UserAccount,
 } from '../shared/types';
 
-let inMemoryToken: string | null = null;
+const SESSION_TOKEN_STORAGE_KEY = 'medilens_bearer_token';
+
+function readStoredToken(): string | null {
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      return window.sessionStorage.getItem(SESSION_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore storage restriction
+  }
+  return null;
+}
+
+let inMemoryToken: string | null = readStoredToken();
 
 export function setAuthToken(token: string | null): void {
   inMemoryToken = token;
+  try {
+    if (typeof window !== 'undefined' && window.sessionStorage) {
+      if (token) {
+        window.sessionStorage.setItem(SESSION_TOKEN_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(SESSION_TOKEN_STORAGE_KEY);
+      }
+    }
+  } catch {
+    // Ignore storage restriction
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -97,59 +121,70 @@ export async function convertBmpToPngBase64(file: File): Promise<string | null> 
   });
 }
 
+async function canvasToJpegBlob(
+  img: HTMLImageElement,
+  maxDim: number,
+  quality: number
+): Promise<Blob | null> {
+  const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(img.width * scale));
+  canvas.height = Math.max(1, Math.round(img.height * scale));
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+  return new Promise((resolve) => {
+    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+  });
+}
+
 async function optimizeImageForUpload(file: File): Promise<File> {
   const isImage = file.type.startsWith('image/') || /\.(png|jpg|jpeg|bmp)$/i.test(file.name);
   if (!isImage) return file;
 
   const isBmp =
     file.type.toLowerCase().includes('bmp') || file.name.toLowerCase().endsWith('.bmp');
+  const MAX_TARGET_BYTES = 950 * 1024; // Strictly < 1 MB
 
   return new Promise((resolve) => {
     const img = new Image();
     const objectUrl = URL.createObjectURL(file);
-    img.onload = () => {
+    img.onload = async () => {
       try {
-        const maxDim = 1400;
-        const needsResize = Math.max(img.width, img.height) > maxDim;
-        const needsCompression = file.size > 350 * 1024;
-
-        if (!isBmp && !needsResize && !needsCompression) {
+        const needsResize = Math.max(img.width, img.height) > 1400;
+        if (!isBmp && !needsResize && file.size <= 350 * 1024) {
           URL.revokeObjectURL(objectUrl);
           resolve(file);
           return;
         }
 
-        const scale = Math.min(1, maxDim / Math.max(img.width, img.height));
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.max(1, Math.round(img.width * scale));
-        canvas.height = Math.max(1, Math.round(img.height * scale));
-        const ctx = canvas.getContext('2d');
-        if (!ctx) {
-          URL.revokeObjectURL(objectUrl);
+        const passes: Array<[number, number]> = [
+          [1400, 0.78],
+          [1200, 0.68],
+          [1000, 0.58],
+        ];
+
+        let chosenBlob: Blob | null = null;
+        for (const [dim, q] of passes) {
+          const blob = await canvasToJpegBlob(img, dim, q);
+          if (!blob) break;
+          chosenBlob = blob;
+          if (blob.size <= MAX_TARGET_BYTES) break;
+        }
+
+        URL.revokeObjectURL(objectUrl);
+        if (!chosenBlob) {
           resolve(file);
           return;
         }
-        // White background preserves dark laboratory print against transparent PNG/BMP areas
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        canvas.toBlob(
-          (blob) => {
-            URL.revokeObjectURL(objectUrl);
-            if (!blob) {
-              resolve(file);
-              return;
-            }
-            if (!isBmp && !needsResize && blob.size >= file.size) {
-              resolve(file);
-              return;
-            }
-            const nextName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
-            resolve(new File([blob], nextName, { type: 'image/jpeg' }));
-          },
-          'image/jpeg',
-          0.78
-        );
+        if (!isBmp && file.size <= MAX_TARGET_BYTES && chosenBlob.size >= file.size && !needsResize) {
+          resolve(file);
+          return;
+        }
+        const nextName = file.name.replace(/\.[^.]+$/, '') + '.jpg';
+        resolve(new File([chosenBlob], nextName, { type: 'image/jpeg' }));
       } catch {
         URL.revokeObjectURL(objectUrl);
         resolve(file);
@@ -325,6 +360,9 @@ export const api = {
         }
 
         if (xhr.status >= 200 && xhr.status < 300) {
+          if (typeof parsed.sessionToken === 'string' && parsed.sessionToken) {
+            setAuthToken(parsed.sessionToken);
+          }
           onProgress?.(100);
           resolve(parsed as unknown as { report: MedicalReport });
         } else {

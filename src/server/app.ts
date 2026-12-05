@@ -11,6 +11,7 @@ import {
   hashRecoveryCode,
   requireAuth,
   requireCsrfHeader,
+  resolveOrGuestAuthForExtract,
   setSessionCookie,
   signSessionToken,
   verifyPassword,
@@ -183,7 +184,7 @@ app.post('/api/auth/register', (req, res) => {
 
   insertTx();
 
-  const token = signSessionToken(id);
+  const token = signSessionToken(id, { email, isGuest: false });
   setSessionCookie(res, token);
 
   res.status(201).json({
@@ -214,7 +215,10 @@ app.post('/api/auth/login', (req, res) => {
     return;
   }
 
-  const token = signSessionToken(user.id);
+  const token = signSessionToken(user.id, {
+    email: user.email,
+    isGuest: user.is_guest === 1,
+  });
   setSessionCookie(res, token);
 
   res.json({
@@ -248,7 +252,7 @@ app.post('/api/auth/guest', (_req, res) => {
 
   insertTx();
 
-  const token = signSessionToken(id);
+  const token = signSessionToken(id, { email: guestEmail, isGuest: true });
   setSessionCookie(res, token);
 
   res.status(201).json({
@@ -325,7 +329,10 @@ app.get('/api/auth/me', requireAuth, (req: AuthRequest, res) => {
     return;
   }
   const profile = getUserProfile(req.user.id);
-  const token = signSessionToken(req.user.id);
+  const token = signSessionToken(req.user.id, {
+    email: req.user.email,
+    isGuest: req.user.isGuest,
+  });
   res.json({ user: req.user, profile, token });
 });
 
@@ -417,7 +424,7 @@ app.get('/api/reports', requireAuth, (req: AuthRequest, res) => {
   res.json({ reports });
 });
 
-app.post('/api/reports/analyze', requireAuth, (req: AuthRequest, res) => {
+app.post('/api/reports/analyze', resolveOrGuestAuthForExtract, (req: AuthRequest, res) => {
   upload.single('file')(req, res, async (uploadErr) => {
     if (uploadErr) {
       if (uploadErr instanceof multer.MulterError && uploadErr.code === 'LIMIT_FILE_SIZE') {
@@ -554,7 +561,10 @@ app.post('/api/reports/analyze', requireAuth, (req: AuthRequest, res) => {
 
       const reports = getUserReports(userId);
       const created = reports.find((r) => r.id === reportId);
-      res.status(201).json({ report: created });
+      res.status(201).json({
+        report: created,
+        ...(req.issuedToken ? { sessionToken: req.issuedToken, user: req.user } : {}),
+      });
     } catch (err: unknown) {
       console.error('Report analysis error:', err);
       const message =
